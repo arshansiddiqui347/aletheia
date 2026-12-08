@@ -32,7 +32,6 @@
             font-weight: 600; color: #ccc; font-size: 0.9em; display: flex; justify-content: space-between; align-items: center;
         }
 
-        /* Input Tabs */
         .input-tabs { display: flex; gap: 10px; margin-bottom: 10px; padding: 10px 20px 0; }
         .tab-btn {
             background: transparent; border: none; color: #666; cursor: pointer; padding: 8px 15px;
@@ -55,7 +54,6 @@
         button:hover { background: #00cc6a; }
         button:disabled { background: #333; color: #666; cursor: not-allowed; }
 
-        /* Report */
         #report-panel { background: #0a0a0c; padding: 20px; overflow-y: auto; }
         .empty-state { color: #555; text-align: center; margin-top: 50px; font-style: italic; }
         
@@ -74,7 +72,6 @@
         .source-match { color: #666; font-size: 0.8em; margin-top: 8px; font-family: 'JetBrains Mono'; }
         .source-match span { color: #aaa; }
 
-        /* Loading Overlay */
         #loading-overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9);
             display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 1000;
@@ -86,7 +83,6 @@
 </head>
 <body>
 
-    <!-- Loading Overlay -->
     <div id="loading-overlay">
         <div class="spinner"></div>
         <div id="loading-text">Loading AI Model... (First time may take 10-20s)</div>
@@ -101,7 +97,6 @@
     </div>
 
     <div class="container">
-        <!-- Source Input -->
         <div class="panel">
             <div class="panel-header">
                 <span>Ground Truth</span>
@@ -111,10 +106,8 @@
                 </div>
             </div>
             
-            <!-- Text Input Area -->
             <textarea id="source-text" placeholder="Paste the original source text here...">The Eiffel Tower is located in Paris, France. It was constructed in 1889 for the World's Fair. The tower is made of wrought iron and stands 330 meters tall. It was designed by Gustave Eiffel's engineering company.</textarea>
             
-            <!-- URL Input Area (Hidden by default) -->
             <div id="url-input-area" style="display: none; padding: 20px; flex: 1;">
                 <input type="text" id="source-url" placeholder="https://en.wikipedia.org/wiki/Eiffel_Tower" style="width: 100%; box-sizing: border-box; margin-bottom: 10px;">
                 <button onclick="fetchUrlContent()" style="background: #333; color: #fff; padding: 10px; font-size: 0.9em;">Fetch Text</button>
@@ -122,18 +115,16 @@
             </div>
         </div>
 
-        <!-- AI Input -->
         <div class="panel">
             <div class="panel-header">
                 <span>AI Generated Answer</span>
             </div>
             <textarea id="ai-text" placeholder="Paste the AI's answer here...">The Eiffel Tower is in Paris, France. It was constructed in 1889 for the World's Fair. It was painted bright pink in 1995 by the French government. It is the tallest building in the world.</textarea>
             <div class="action-bar">
-                <button onclick="runAudit()" id="audit-btn">Run Semantic Audit</button>
+                <button onclick="runAudit()" id="audit-btn" disabled>Loading Model...</button>
             </div>
         </div>
 
-        <!-- Report -->
         <div class="panel" id="report-panel">
             <div class="panel-header">Audit Report</div>
             <div id="report-content">
@@ -142,11 +133,9 @@
         </div>
     </div>
 
-    <!-- Import Transformers.js -->
     <script type="module">
         import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.0';
         
-        // Configure environment to use browser cache
         env.allowLocalModels = false;
         env.useBrowserCache = true;
 
@@ -156,15 +145,13 @@
         const loadingOverlay = document.getElementById('loading-overlay');
         const loadingText = document.getElementById('loading-text');
 
-        // --- Initialize Model on Load ---
         async function initModel() {
             try {
                 engineStatus.innerText = "Engine: Loading...";
                 loadingOverlay.style.display = 'flex';
                 
-                // Load the same model the Toronto student used
                 extractor = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', {
-                    dtype: 'q8', // Quantized for speed
+                    dtype: 'q8',
                     progress_callback: (data) => {
                         if (data.status === 'progress') {
                             loadingText.innerText = `Downloading Model: ${data.progress.toFixed(1)}%`;
@@ -174,25 +161,18 @@
                 
                 isModelReady = true;
                 engineStatus.innerText = "Engine: Ready (AI)";
-                engineStatus.style.color = "#00ff88";
                 loadingOverlay.style.display = 'none';
-                
-                // Enable button
                 document.getElementById('audit-btn').disabled = false;
                 document.getElementById('audit-btn').innerText = "Run Semantic Audit";
                 
             } catch (error) {
                 console.error("Model load failed:", error);
                 engineStatus.innerText = "Engine: Error";
-                engineStatus.style.color = "#ff3366";
                 loadingText.innerText = "Failed to load AI model. Please refresh.";
             }
         }
-
-        // Start loading
         initModel();
 
-        // --- UI Logic ---
         window.switchInputMode = function(mode) {
             const tabs = document.querySelectorAll('.tab-btn');
             tabs.forEach(t => t.classList.remove('active'));
@@ -208,44 +188,46 @@
             }
         };
 
-        // --- URL Fetcher (with CORS workaround) ---
         window.fetchUrlContent = async function() {
-            const url = document.getElementById('source-url').value;
+            const url = document.getElementById('source-url').value.trim();
             if (!url) return;
             
             const btn = document.querySelector('#url-input-area button');
-            btn.innerText = "Fetching...";
+            const originalText = btn.innerText;
+            btn.innerText = "Fetching (via Proxy)...";
+            btn.disabled = true;
             
             try {
-                // Try to fetch directly (will fail on most sites due to CORS)
-                const response = await fetch(url);
-                const html = await response.text();
+                const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
+                const response = await fetch(proxyUrl);
                 
-                // Parse the HTML and extract text
+                if (!response.ok) throw new Error(`Proxy status: ${response.status}`);
+                const data = await response.json();
+                if (!data.contents) throw new Error("No content found.");
+
                 const parser = new DOMParser();
-                const doc = parser.parseFromString(html, 'text/html');
+                const doc = parser.parseFromString(data.contents, 'text/html');
+                const elementsToRemove = doc.querySelectorAll('script, style, nav, footer, header, aside');
+                elementsToRemove.forEach(el => el.remove());
                 
-                // Get main content text (strip scripts/styles)
-                const scripts = doc.querySelectorAll('script, style');
-                scripts.forEach(s => s.remove());
+                let text = doc.body.textContent || "";
+                text = text.replace(/\s+/g, ' ').trim(); 
                 
-                const text = doc.body.textContent || "";
-                // Clean up whitespace
-                const cleanText = text.replace(/\s+/g, ' ').trim();
-                
-                // Put it into the textarea
-                document.getElementById('source-text').value = cleanText;
-                switchInputMode('text'); // Switch back to text view
+                if (text.length < 50) throw new Error("Text too short (might be JS-rendered).");
+                if (text.length > 4000) text = text.substring(0, 4000) + "...";
+
+                document.getElementById('source-text').value = text;
+                switchInputMode('text'); 
                 
             } catch (error) {
-                console.error("Fetch failed (CORS):", error);
-                alert("Failed to fetch URL directly due to browser security (CORS). Please copy the text manually and paste it into the 'Paste Text' tab.");
+                console.error("Fetch failed:", error);
+                alert(`Fetch Failed: ${error.message}\n\nThe site might block bots. Please copy/paste manually.`);
             } finally {
-                btn.innerText = "Fetch Text";
+                btn.innerText = originalText;
+                btn.disabled = false;
             }
         };
 
-        // --- Semantic Audit Logic ---
         window.runAudit = async function() {
             if (!isModelReady) return;
 
@@ -255,7 +237,7 @@
             const btn = document.getElementById('audit-btn');
 
             if (!sourceText || !aiText) {
-                alert("Please provide both a source document and AI text.");
+                alert("Please provide both source and AI text.");
                 return;
             }
 
@@ -263,33 +245,30 @@
             btn.innerText = "Analyzing...";
             reportDiv.innerHTML = "";
 
-            // Split into sentences
             const sourceSentences = (sourceText.match(/[^.!?]+[.!?]+/g) || [sourceText]).map(s => s.trim());
             const aiSentences = (aiText.match(/[^.!?]+[.!?]+/g) || [aiText]).map(s => s.trim());
 
-            // Generate Embeddings for ALL sentences
-            // We do this in batches to avoid overloading the browser
             const allSentences = [...sourceSentences, ...aiSentences];
             
             try {
-                // Generate embeddings using the AI model
                 const output = await extractor(allSentences, { pooling: 'mean', normalize: true });
-                const embeddings = output.tolist(); // Convert to nested array
+                const embeddings = output.tolist(); 
                 
                 const sourceEmbeddings = embeddings.slice(0, sourceSentences.length);
                 const aiEmbeddings = embeddings.slice(sourceSentences.length);
 
                 let hallucinations = 0;
-                const threshold = 0.55; // Higher threshold for Deep Learning (0.55 means "related topic")
-
+                const threshold = 0.55; 
+                const negations = ["not", "no", "never", "cannot", "can't", "don't", "doesn't", "isn't", "aren't", "wasn't", "weren't"];
+                
                 let reportHTML = "";
 
                 aiSentences.forEach((aiSentence, i) => {
                     const aiVec = aiEmbeddings[i];
                     let maxScore = 0, bestMatch = "";
+                    let bestMatchIndex = -1;
 
                     sourceSentences.forEach((sourceSentence, j) => {
-                        // Cosine similarity (dot product of normalized vectors)
                         let dotProduct = 0;
                         for (let k = 0; k < aiVec.length; k++) {
                             dotProduct += aiVec[k] * sourceEmbeddings[j][k];
@@ -298,11 +277,33 @@
                         if (dotProduct > maxScore) {
                             maxScore = dotProduct;
                             bestMatch = sourceSentence;
+                            bestMatchIndex = j;
                         }
                     });
 
-                    const isHallucination = maxScore < threshold;
+                    // CONTRADICTION CHECKER
+                    let isContradiction = false;
+                    if (maxScore > 0.7 && bestMatchIndex !== -1) {
+                        const aiLower = aiSentence.toLowerCase();
+                        const sourceLower = bestMatch.toLowerCase();
+
+                        const aiHasNegation = negations.some(word => aiLower.includes(word));
+                        const sourceHasNegation = negations.some(word => sourceLower.includes(word));
+
+                        // If one has negation and the other doesn't, it's a lie
+                        if (aiHasNegation !== sourceHasNegation) {
+                            isContradiction = true;
+                        }
+                    }
+
+                    const isHallucination = (maxScore < threshold) || isContradiction;
+                    
                     if (isHallucination) hallucinations++;
+
+                    let reason = "";
+                    if (isContradiction) {
+                        reason = `<div style="color: #ffcc00; font-size: 0.8em; margin-top: 5px;">⚠️ Contradiction Detected: Meaning was inverted</div>`;
+                    }
 
                     reportHTML += `
                         <div class="sentence-block ${isHallucination ? 'fail' : 'pass'}">
@@ -313,6 +314,7 @@
                                 </span>
                                 <span style="color: #555; font-size: 0.8em; margin-left: 10px;">Sim: ${maxScore.toFixed(3)}</span>
                             </div>
+                            ${reason}
                             ${!isHallucination ? `<div class="source-match">Match: <span>"${bestMatch}"</span></div>` : ''}
                         </div>
                     `;
@@ -338,7 +340,7 @@
 
             } catch (error) {
                 console.error("Audit failed:", error);
-                reportDiv.innerHTML = `<div class="empty-state" style="color: #ff3366;">Error: Failed to analyze text. ${error.message}</div>`;
+                reportDiv.innerHTML = `<div class="empty-state" style="color: #ff3366;">Error: Failed to analyze. ${error.message}</div>`;
             } finally {
                 btn.disabled = false;
                 btn.innerText = "Run Semantic Audit";
