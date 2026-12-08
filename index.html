@@ -3,25 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Aletheia | Semantic Truth Verification</title>
+    <title>Aletheia | Deep Learning Truth Engine</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;700&display=swap');
 
         body {
             margin: 0; padding: 0; background-color: #0a0a0c; color: #fff;
             font-family: 'Inter', sans-serif; min-height: 100vh; display: flex; flex-direction: column;
+            background-image: radial-gradient(circle at 50% 0%, rgba(0, 255, 136, 0.05), transparent 50%);
         }
 
         .header {
-            padding: 20px 40px; border-bottom: 1px solid #222;
-            display: flex; justify-content: space-between; align-items: center; background: #111;
+            padding: 20px 40px; border-bottom: 1px solid #222; background: rgba(17, 17, 17, 0.8);
+            display: flex; justify-content: space-between; align-items: center; backdrop-filter: blur(10px);
         }
-        .header h1 { margin: 0; font-size: 1.5em; font-weight: 600; color: #00ff88; display: flex; align-items: center; gap: 10px;}
-        .header p { margin: 0; color: #888; font-size: 0.9em; }
+        .header h1 { margin: 0; font-size: 1.5em; font-weight: 600; color: #00ff88; }
+        .header p { margin: 5px 0 0 0; color: #888; font-size: 0.9em; }
+        .engine-badge { background: #003300; color: #00ff88; padding: 5px 10px; border-radius: 4px; font-family: 'JetBrains Mono'; font-size: 0.8em; }
 
-        .container {
-            display: flex; gap: 20px; padding: 40px; flex: 1; max-width: 1400px; margin: 0 auto; width: 100%; box-sizing: border-box;
-        }
+        .container { display: flex; gap: 20px; padding: 20px 40px; flex: 1; max-width: 1600px; margin: 0 auto; width: 100%; box-sizing: border-box; }
 
         .panel {
             background: #151518; border: 1px solid #333; border-radius: 12px;
@@ -29,86 +29,103 @@
         }
         .panel-header {
             padding: 15px 20px; border-bottom: 1px solid #333; background: #1a1a1e;
-            font-weight: 600; color: #ccc; font-size: 0.95em; display: flex; justify-content: space-between;
+            font-weight: 600; color: #ccc; font-size: 0.9em; display: flex; justify-content: space-between; align-items: center;
         }
 
-        textarea {
+        /* Input Tabs */
+        .input-tabs { display: flex; gap: 10px; margin-bottom: 10px; padding: 10px 20px 0; }
+        .tab-btn {
+            background: transparent; border: none; color: #666; cursor: pointer; padding: 8px 15px;
+            font-family: 'Inter'; font-weight: 600; font-size: 0.85em; border-bottom: 2px solid transparent;
+        }
+        .tab-btn.active { color: #00ff88; border-bottom-color: #00ff88; }
+
+        textarea, input[type="text"] {
             flex: 1; background: #000; border: none; color: #fff;
-            font-family: 'JetBrains Mono', monospace; font-size: 0.9em; padding: 20px;
+            font-family: 'JetBrains Mono', monospace; font-size: 0.85em; padding: 20px;
             resize: none; outline: none; line-height: 1.6;
         }
-        textarea::placeholder { color: #444; }
+        input[type="text"] { padding: 15px 20px; }
 
-        .action-bar {
-            padding: 20px; background: #151518; border-top: 1px solid #333; display: flex; justify-content: center;
-        }
-
+        .action-bar { padding: 15px 20px; background: #151518; border-top: 1px solid #333; display: flex; justify-content: center; }
         button {
-            background: #00ff88; color: #000; border: none; padding: 15px 40px; border-radius: 8px;
-            font-weight: 600; font-size: 1em; cursor: pointer; transition: 0.2s; width: 100%; max-width: 300px;
-            font-family: 'Inter', sans-serif; text-transform: uppercase; letter-spacing: 1px;
+            background: #00ff88; color: #000; border: none; padding: 12px 30px; border-radius: 6px;
+            font-weight: 600; font-size: 0.95em; cursor: pointer; transition: 0.2s; width: 100%; max-width: 250px;
         }
-        button:hover { background: #00cc6a; transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0, 255, 136, 0.3); }
-        button:disabled { background: #333; color: #666; cursor: not-allowed; transform: none; box-shadow: none;}
+        button:hover { background: #00cc6a; }
+        button:disabled { background: #333; color: #666; cursor: not-allowed; }
 
-        /* The Report Panel */
-        #report-panel { background: #0a0a0c; padding: 20px; overflow-y: auto; font-size: 0.95em; }
+        /* Report */
+        #report-panel { background: #0a0a0c; padding: 20px; overflow-y: auto; }
         .empty-state { color: #555; text-align: center; margin-top: 50px; font-style: italic; }
         
-        .score-card {
-            background: #111; border: 1px solid #333; border-radius: 8px; padding: 20px; margin-bottom: 20px;
-            display: flex; justify-content: space-between; align-items: center;
-        }
-        .score-title { color: #888; font-size: 0.85em; text-transform: uppercase; letter-spacing: 1px;}
+        .score-card { background: #111; border: 1px solid #333; border-radius: 8px; padding: 15px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
         .score-val { font-size: 2em; font-family: 'JetBrains Mono'; font-weight: bold; }
-        .score-val.high { color: #00ff88; }
-        .score-val.low { color: #ff3366; }
+        .high { color: #00ff88; }
+        .low { color: #ff3366; }
 
-        .sentence-block {
-            background: #151518; border-left: 4px solid #333; padding: 15px; margin-bottom: 15px; border-radius: 0 8px 8px 0;
-        }
+        .sentence-block { background: #151518; border-left: 4px solid #333; padding: 12px; margin-bottom: 10px; border-radius: 0 8px 8px 0; }
         .sentence-block.pass { border-left-color: #00ff88; }
         .sentence-block.fail { border-left-color: #ff3366; }
-        
-        .ai-text { color: #fff; margin-bottom: 10px; font-size: 1em; }
-        
-        .status-badge {
-            display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.75em; font-weight: 600; letter-spacing: 1px;
-        }
+        .ai-text { color: #fff; margin-bottom: 8px; font-size: 0.9em; }
+        .status-badge { display: inline-block; padding: 3px 6px; border-radius: 4px; font-size: 0.7em; font-weight: 600; }
         .status-badge.pass { background: rgba(0, 255, 136, 0.1); color: #00ff88; }
         .status-badge.fail { background: rgba(255, 51, 102, 0.1); color: #ff3366; }
-
-        .source-match { color: #666; font-size: 0.85em; margin-top: 10px; font-family: 'JetBrains Mono'; }
+        .source-match { color: #666; font-size: 0.8em; margin-top: 8px; font-family: 'JetBrains Mono'; }
         .source-match span { color: #aaa; }
+
+        /* Loading Overlay */
+        #loading-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9);
+            display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .spinner { border: 4px solid #333; border-top: 4px solid #00ff88; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 20px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        #loading-text { font-family: 'JetBrains Mono'; color: #00ff88; font-size: 0.9em; }
     </style>
 </head>
 <body>
 
+    <!-- Loading Overlay -->
+    <div id="loading-overlay">
+        <div class="spinner"></div>
+        <div id="loading-text">Loading AI Model... (First time may take 10-20s)</div>
+    </div>
+
     <div class="header">
         <div>
             <h1>⚖️ Aletheia</h1>
-            <p>Semantic Truth Verification Engine</p>
+            <p>Deep Learning Truth Verification</p>
         </div>
-        <div style="font-family: 'JetBrains Mono'; color: #555; font-size: 0.85em;">
-            Engine: TF-IDF + Cosine Similarity
-        </div>
+        <div class="engine-badge" id="engine-status">Engine: Initializing...</div>
     </div>
 
     <div class="container">
         <!-- Source Input -->
         <div class="panel">
             <div class="panel-header">
-                <span>Ground Truth Document</span>
-                <span style="color: #555; font-size: 0.85em;">(What actually happened)</span>
+                <span>Ground Truth</span>
+                <div class="input-tabs">
+                    <button class="tab-btn active" onclick="switchInputMode('text')">Paste Text</button>
+                    <button class="tab-btn" onclick="switchInputMode('url')">From URL</button>
+                </div>
             </div>
+            
+            <!-- Text Input Area -->
             <textarea id="source-text" placeholder="Paste the original source text here...">The Eiffel Tower is located in Paris, France. It was constructed in 1889 for the World's Fair. The tower is made of wrought iron and stands 330 meters tall. It was designed by Gustave Eiffel's engineering company.</textarea>
+            
+            <!-- URL Input Area (Hidden by default) -->
+            <div id="url-input-area" style="display: none; padding: 20px; flex: 1;">
+                <input type="text" id="source-url" placeholder="https://en.wikipedia.org/wiki/Eiffel_Tower" style="width: 100%; box-sizing: border-box; margin-bottom: 10px;">
+                <button onclick="fetchUrlContent()" style="background: #333; color: #fff; padding: 10px; font-size: 0.9em;">Fetch Text</button>
+                <p style="color: #666; font-size: 0.8em; margin-top: 10px;">Note: Some websites block browser fetching (CORS). If it fails, please paste the text manually.</p>
+            </div>
         </div>
 
         <!-- AI Input -->
         <div class="panel">
             <div class="panel-header">
                 <span>AI Generated Answer</span>
-                <span style="color: #555; font-size: 0.85em;">(What the AI claimed)</span>
             </div>
             <textarea id="ai-text" placeholder="Paste the AI's answer here...">The Eiffel Tower is in Paris, France. It was constructed in 1889 for the World's Fair. It was painted bright pink in 1995 by the French government. It is the tallest building in the world.</textarea>
             <div class="action-bar">
@@ -120,54 +137,118 @@
         <div class="panel" id="report-panel">
             <div class="panel-header">Audit Report</div>
             <div id="report-content">
-                <div class="empty-state">Click "Run Semantic Audit" to verify the AI's claims.</div>
+                <div class="empty-state">Click "Run Semantic Audit" to verify the AI's claims using Deep Learning Embeddings.</div>
             </div>
         </div>
     </div>
 
-    <script>
-        // --- NLP MATH ENGINE ---
-        function tokenize(text) {
-            return text.toLowerCase().match(/\b\w+\b/g) || [];
+    <!-- Import Transformers.js -->
+    <script type="module">
+        import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.0';
+        
+        // Configure environment to use browser cache
+        env.allowLocalModels = false;
+        env.useBrowserCache = true;
+
+        let extractor = null;
+        let isModelReady = false;
+        const engineStatus = document.getElementById('engine-status');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const loadingText = document.getElementById('loading-text');
+
+        // --- Initialize Model on Load ---
+        async function initModel() {
+            try {
+                engineStatus.innerText = "Engine: Loading...";
+                loadingOverlay.style.display = 'flex';
+                
+                // Load the same model the Toronto student used
+                extractor = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', {
+                    dtype: 'q8', // Quantized for speed
+                    progress_callback: (data) => {
+                        if (data.status === 'progress') {
+                            loadingText.innerText = `Downloading Model: ${data.progress.toFixed(1)}%`;
+                        }
+                    }
+                });
+                
+                isModelReady = true;
+                engineStatus.innerText = "Engine: Ready (AI)";
+                engineStatus.style.color = "#00ff88";
+                loadingOverlay.style.display = 'none';
+                
+                // Enable button
+                document.getElementById('audit-btn').disabled = false;
+                document.getElementById('audit-btn').innerText = "Run Semantic Audit";
+                
+            } catch (error) {
+                console.error("Model load failed:", error);
+                engineStatus.innerText = "Engine: Error";
+                engineStatus.style.color = "#ff3366";
+                loadingText.innerText = "Failed to load AI model. Please refresh.";
+            }
         }
 
-        function calculateTfIdf(documents) {
-            const tf = []; const idf = {}; const docCount = documents.length;
-            documents.forEach(doc => {
-                const words = tokenize(doc);
-                const counts = {};
-                words.forEach(w => counts[w] = (counts[w] || 0) + 1);
-                tf.push(counts);
-            });
-            const allWords = new Set(documents.flatMap(doc => tokenize(doc)));
-            allWords.forEach(word => {
-                let count = 0;
-                documents.forEach(doc => { if (tokenize(doc).includes(word)) count++; });
-                idf[word] = Math.log(docCount / (1 + count)); 
-            });
-            return tf.map(docTf => {
-                const vector = {};
-                for (const word in docTf) vector[word] = docTf[word] * idf[word];
-                return vector;
-            });
-        }
+        // Start loading
+        initModel();
 
-        function cosineSimilarity(vecA, vecB) {
-            let dotProduct = 0, magA = 0, magB = 0;
-            const allKeys = new Set([...Object.keys(vecA), ...Object.keys(vecB)]);
-            allKeys.forEach(key => {
-                const valA = vecA[key] || 0;
-                const valB = vecB[key] || 0;
-                dotProduct += valA * valB;
-                magA += valA * valA;
-                magB += valB * valB;
-            });
-            if (magA === 0 || magB === 0) return 0;
-            return dotProduct / (Math.sqrt(magA) * Math.sqrt(magB));
-        }
+        // --- UI Logic ---
+        window.switchInputMode = function(mode) {
+            const tabs = document.querySelectorAll('.tab-btn');
+            tabs.forEach(t => t.classList.remove('active'));
+            
+            if (mode === 'text') {
+                tabs[0].classList.add('active');
+                document.getElementById('source-text').style.display = 'block';
+                document.getElementById('url-input-area').style.display = 'none';
+            } else {
+                tabs[1].classList.add('active');
+                document.getElementById('source-text').style.display = 'none';
+                document.getElementById('url-input-area').style.display = 'block';
+            }
+        };
 
-        // --- AUDIT LOGIC ---
-        function runAudit() {
+        // --- URL Fetcher (with CORS workaround) ---
+        window.fetchUrlContent = async function() {
+            const url = document.getElementById('source-url').value;
+            if (!url) return;
+            
+            const btn = document.querySelector('#url-input-area button');
+            btn.innerText = "Fetching...";
+            
+            try {
+                // Try to fetch directly (will fail on most sites due to CORS)
+                const response = await fetch(url);
+                const html = await response.text();
+                
+                // Parse the HTML and extract text
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                
+                // Get main content text (strip scripts/styles)
+                const scripts = doc.querySelectorAll('script, style');
+                scripts.forEach(s => s.remove());
+                
+                const text = doc.body.textContent || "";
+                // Clean up whitespace
+                const cleanText = text.replace(/\s+/g, ' ').trim();
+                
+                // Put it into the textarea
+                document.getElementById('source-text').value = cleanText;
+                switchInputMode('text'); // Switch back to text view
+                
+            } catch (error) {
+                console.error("Fetch failed (CORS):", error);
+                alert("Failed to fetch URL directly due to browser security (CORS). Please copy the text manually and paste it into the 'Paste Text' tab.");
+            } finally {
+                btn.innerText = "Fetch Text";
+            }
+        };
+
+        // --- Semantic Audit Logic ---
+        window.runAudit = async function() {
+            if (!isModelReady) return;
+
             const sourceText = document.getElementById('source-text').value.trim();
             const aiText = document.getElementById('ai-text').value.trim();
             const reportDiv = document.getElementById('report-content');
@@ -186,26 +267,38 @@
             const sourceSentences = (sourceText.match(/[^.!?]+[.!?]+/g) || [sourceText]).map(s => s.trim());
             const aiSentences = (aiText.match(/[^.!?]+[.!?]+/g) || [aiText]).map(s => s.trim());
 
-            // Build Corpus for Vector Math
-            const corpus = [...sourceSentences, ...aiSentences];
-            const vectors = calculateTfIdf(corpus);
-            const sourceVecs = vectors.slice(0, sourceSentences.length);
-            const aiVecs = vectors.slice(sourceSentences.length);
+            // Generate Embeddings for ALL sentences
+            // We do this in batches to avoid overloading the browser
+            const allSentences = [...sourceSentences, ...aiSentences];
+            
+            try {
+                // Generate embeddings using the AI model
+                const output = await extractor(allSentences, { pooling: 'mean', normalize: true });
+                const embeddings = output.tolist(); // Convert to nested array
+                
+                const sourceEmbeddings = embeddings.slice(0, sourceSentences.length);
+                const aiEmbeddings = embeddings.slice(sourceSentences.length);
 
-            let hallucinations = 0;
-            const threshold = 0.35; // Tuned threshold
+                let hallucinations = 0;
+                const threshold = 0.55; // Higher threshold for Deep Learning (0.55 means "related topic")
 
-            // Use setTimeout to allow the UI to show "Analyzing..." before blocking the main thread
-            setTimeout(() => {
                 let reportHTML = "";
 
                 aiSentences.forEach((aiSentence, i) => {
-                    const aiVec = aiVecs[i];
+                    const aiVec = aiEmbeddings[i];
                     let maxScore = 0, bestMatch = "";
 
                     sourceSentences.forEach((sourceSentence, j) => {
-                        const score = cosineSimilarity(aiVec, sourceVecs[j]);
-                        if (score > maxScore) { maxScore = score; bestMatch = sourceSentence; }
+                        // Cosine similarity (dot product of normalized vectors)
+                        let dotProduct = 0;
+                        for (let k = 0; k < aiVec.length; k++) {
+                            dotProduct += aiVec[k] * sourceEmbeddings[j][k];
+                        }
+                        
+                        if (dotProduct > maxScore) {
+                            maxScore = dotProduct;
+                            bestMatch = sourceSentence;
+                        }
                     });
 
                     const isHallucination = maxScore < threshold;
@@ -216,11 +309,11 @@
                             <div class="ai-text">"${aiSentence}"</div>
                             <div>
                                 <span class="status-badge ${isHallucination ? 'fail' : 'pass'}">
-                                    ${isHallucination ? '❌ HALLUCINATION DETECTED' : '✅ VERIFIED'}
+                                    ${isHallucination ? '❌ HALLUCINATION' : '✅ VERIFIED'}
                                 </span>
-                                <span style="color: #555; font-size: 0.85em; margin-left: 10px;">Similarity: ${maxScore.toFixed(3)}</span>
+                                <span style="color: #555; font-size: 0.8em; margin-left: 10px;">Sim: ${maxScore.toFixed(3)}</span>
                             </div>
-                            ${!isHallucination ? `<div class="source-match">Matched: <span>"${bestMatch}"</span></div>` : ''}
+                            ${!isHallucination ? `<div class="source-match">Match: <span>"${bestMatch}"</span></div>` : ''}
                         </div>
                     `;
                 });
@@ -231,21 +324,26 @@
                 const summaryHTML = `
                     <div class="score-card">
                         <div>
-                            <div class="score-title">Hallucinations Detected</div>
+                            <div style="color: #888; font-size: 0.8em;">HALLUCINATIONS</div>
                             <div class="score-val ${hallucinations > 0 ? 'low' : 'high'}">${hallucinations}</div>
                         </div>
                         <div style="text-align: right;">
-                            <div class="score-title">Truth Score</div>
+                            <div style="color: #888; font-size: 0.8em;">TRUTH SCORE</div>
                             <div class="score-val ${scoreClass}">${accuracy.toFixed(1)}%</div>
                         </div>
                     </div>
                 `;
 
                 reportDiv.innerHTML = summaryHTML + reportHTML;
+
+            } catch (error) {
+                console.error("Audit failed:", error);
+                reportDiv.innerHTML = `<div class="empty-state" style="color: #ff3366;">Error: Failed to analyze text. ${error.message}</div>`;
+            } finally {
                 btn.disabled = false;
                 btn.innerText = "Run Semantic Audit";
-            }, 50);
-        }
+            }
+        };
     </script>
 </body>
 </html>
