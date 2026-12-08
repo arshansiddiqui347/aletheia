@@ -97,6 +97,7 @@
     </div>
 
     <div class="container">
+        <!-- Source Input -->
         <div class="panel">
             <div class="panel-header">
                 <span>Ground Truth</span>
@@ -106,7 +107,7 @@
                 </div>
             </div>
             
-            <textarea id="source-text" placeholder="Paste the original source text here...">The Eiffel Tower is located in Paris, France. It was constructed in 1889 for the World's Fair. The tower is made of wrought iron and stands 330 meters tall. It was designed by Gustave Eiffel's engineering company.</textarea>
+            <textarea id="source-text" placeholder="Paste the original source text here...">In the fiscal year 2025, the company reported a net loss of $4.2 billion, driven primarily by a massive drop in hardware sales and a $1 billion fine from the regulatory commission for antitrust violations.</textarea>
             
             <div id="url-input-area" style="display: none; padding: 20px; flex: 1;">
                 <input type="text" id="source-url" placeholder="https://en.wikipedia.org/wiki/Eiffel_Tower" style="width: 100%; box-sizing: border-box; margin-bottom: 10px;">
@@ -115,16 +116,18 @@
             </div>
         </div>
 
+        <!-- AI Input -->
         <div class="panel">
             <div class="panel-header">
                 <span>AI Generated Answer</span>
             </div>
-            <textarea id="ai-text" placeholder="Paste the AI's answer here...">The Eiffel Tower is in Paris, France. It was constructed in 1889 for the World's Fair. It was painted bright pink in 1995 by the French government. It is the tallest building in the world.</textarea>
+            <textarea id="ai-text" placeholder="Paste the AI's answer here...">In the fiscal year 2025, the company reported a net profit of $4.2 billion, driven primarily by record-breaking hardware sales and a $1 billion grant from the regulatory commission.</textarea>
             <div class="action-bar">
                 <button onclick="runAudit()" id="audit-btn" disabled>Loading Model...</button>
             </div>
         </div>
 
+        <!-- Report -->
         <div class="panel" id="report-panel">
             <div class="panel-header">Audit Report</div>
             <div id="report-content">
@@ -213,7 +216,7 @@
                 let text = doc.body.textContent || "";
                 text = text.replace(/\s+/g, ' ').trim(); 
                 
-                if (text.length < 50) throw new Error("Text too short (might be JS-rendered).");
+                if (text.length < 50) throw new Error("Text too short.");
                 if (text.length > 4000) text = text.substring(0, 4000) + "...";
 
                 document.getElementById('source-text').value = text;
@@ -236,10 +239,7 @@
             const reportDiv = document.getElementById('report-content');
             const btn = document.getElementById('audit-btn');
 
-            if (!sourceText || !aiText) {
-                alert("Please provide both source and AI text.");
-                return;
-            }
+            if (!sourceText || !aiText) return;
 
             btn.disabled = true;
             btn.innerText = "Analyzing...";
@@ -259,8 +259,14 @@
 
                 let hallucinations = 0;
                 const threshold = 0.55; 
-                const negations = ["not", "no", "never", "cannot", "can't", "don't", "doesn't", "isn't", "aren't", "wasn't", "weren't"];
                 
+                const negations = ["not", "no", "never", "cannot", "can't", "don't", "doesn't", "isn't", "aren't", "wasn't", "weren't"];
+                const antonyms = [
+                    ["profit", "loss"], ["increase", "decrease"], ["success", "failure"], 
+                    ["win", "lose"], ["gain", "drop"], ["positive", "negative"], 
+                    ["rise", "fall"], ["grew", "shrank"], ["up", "down"]
+                ];
+
                 let reportHTML = "";
 
                 aiSentences.forEach((aiSentence, i) => {
@@ -281,28 +287,46 @@
                         }
                     });
 
-                    // CONTRADICTION CHECKER
+                    // THE CONTRADICTION ENGINE
                     let isContradiction = false;
-                    if (maxScore > 0.7 && bestMatchIndex !== -1) {
+                    let contradictionReason = "";
+
+                    if (maxScore > 0.6 && bestMatchIndex !== -1) {
                         const aiLower = aiSentence.toLowerCase();
                         const sourceLower = bestMatch.toLowerCase();
 
-                        const aiHasNegation = negations.some(word => aiLower.includes(word));
-                        const sourceHasNegation = negations.some(word => sourceLower.includes(word));
+                        // 1. Check Negations (using word boundaries)
+                        const aiHasNegation = negations.some(word => new RegExp(`\\b${word}\\b`).test(aiLower));
+                        const sourceHasNegation = negations.some(word => new RegExp(`\\b${word}\\b`).test(sourceLower));
 
-                        // If one has negation and the other doesn't, it's a lie
                         if (aiHasNegation !== sourceHasNegation) {
                             isContradiction = true;
+                            contradictionReason = "Negation mismatch (Meaning inverted)";
+                        }
+
+                        // 2. Check Antonyms
+                        if (!isContradiction) {
+                            for (const pair of antonyms) {
+                                const aiHasWord1 = new RegExp(`\\b${pair[0]}\\b`).test(aiLower);
+                                const aiHasWord2 = new RegExp(`\\b${pair[1]}\\b`).test(aiLower);
+                                const srcHasWord1 = new RegExp(`\\b${pair[0]}\\b`).test(sourceLower);
+                                const srcHasWord2 = new RegExp(`\\b${pair[1]}\\b`).test(sourceLower);
+
+                                if ((aiHasWord1 && srcHasWord2) || (aiHasWord2 && srcHasWord1)) {
+                                    isContradiction = true;
+                                    contradictionReason = `Antonym mismatch (${pair[0]} vs ${pair[1]})`;
+                                    break;
+                                }
+                            }
                         }
                     }
 
                     const isHallucination = (maxScore < threshold) || isContradiction;
-                    
                     if (isHallucination) hallucinations++;
 
                     let reason = "";
                     if (isContradiction) {
-                        reason = `<div style="color: #ffcc00; font-size: 0.8em; margin-top: 5px;">⚠️ Contradiction Detected: Meaning was inverted</div>`;
+                        reason = `<div style="color: #ffcc00; font-size: 0.8em; margin-top: 5px;">⚠️ ${contradictionReason}</div>`;
                     }
 
                     reportHTML += `
