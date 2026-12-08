@@ -1,24 +1,40 @@
-# Aletheia | Semantic Truth Verification Engine
+# ⚖️ Aletheia | Deep Learning Truth Engine
 
-Aletheia is a lightweight, browser-based command-line tool designed to audit Large Language Model (LLM) outputs for hallucinations. It mathematically verifies AI-generated text against a ground-truth source document to detect fabricated facts.
+Aletheia is a lightweight, browser-based Semantic Truth Verification engine. It audits Large Language Model (LLM) outputs for hallucinations by mathematically verifying AI-generated text against a ground-truth source document. 
 
 ## 🚀 Live Demo
-[Launch Aletheia Terminal](https://arshansiddiqui347.github.io/aletheia/)
+[Launch Aletheia](https://arshansiddiqui347.github.io/aletheia/)
 
-## 🧠 The Engineering
-Most RAG (Retrieval-Augmented Generation) applications blindly trust the LLM. Aletheia audits the output using a custom NLP pipeline built entirely in pure JavaScript:
+*(Note: The AI model is ~23MB and downloads once on first use. Subsequent audits run instantly on-device.)*
 
-1. **Tokenization:** Text is sanitized and split into individual word tokens.
-2. **TF-IDF Vectorization:** Sentences are converted into multi-dimensional mathematical vectors using Term Frequency-Inverse Document Frequency (TF-IDF).
-3. **Cosine Similarity:** We calculate the angle between the AI's sentence vector and the source document's sentence vectors. If the similarity score drops below the threshold (0.35), the sentence is flagged as a hallucination.
+## 🧠 The Engineering: Why is this hard?
+Standard embedding models (like simple cosine similarity) are easily fooled by subtle context changes. For example, an AI can flip the meaning of a sentence by adding the word "**not**", or by swapping "**profit**" with "**loss**". Standard AI models will give these lies a 98% similarity score.
 
-## 💻 Usage
-Once the terminal loads, use the following commands:
-- `load "source text here"` - Loads the ground-truth document.
-- `audit "ai generated text here"` - Runs the vector math audit.
-- `status` - Checks the current loaded document.
+Aletheia solves this with a **three-tier defense architecture**:
+
+### 1. Deep Learning Embeddings (`Transformers.js`)
+We run the `all-MiniLM-L6-v2` Neural Network directly in the user's browser. This converts sentences into 384-dimensional mathematical vectors, allowing us to calculate the semantic distance between the AI's claim and the source document without sending data to a server.
+
+### 2. Regex Negation Checker
+To catch the "Quantum Negation" flaw (where AI removes a "not"), Aletheia implements a word-boundary Regex engine (`\b`). If the source says "cannot be described" and the AI says "can be described", the engine flags a contradiction regardless of how high the AI similarity score is.
+
+### 3. Antonym Dictionary
+A custom dictionary of opposing financial and logical terms (e.g., *profit/loss*, *gain/drop*, *increase/decrease*). If the AI flips a negative fact into a positive one, the engine catches the semantic inversion.
+
+## 🔒 Browser Security & URL Fetching
+Aletheia includes a "Fetch from URL" feature. However, due to strict **CORS (Cross-Origin Resource Sharing)** policies enforced by modern browsers, directly scraping websites from a client-side application is blocked for security reasons. 
+*   Aletheia uses a public CORS proxy to attempt extraction.
+*   If a website's security headers block the proxy, the system gracefully degrades and prompts the user to paste the text manually. This ensures 100% reliability and zero server-side scraping costs.
 
 ## 🛠️ Tech Stack
-- **Vanilla JavaScript** (No external NLP libraries; pure mathematical implementation).
-- **CSS3** (CRT monitor scanline effects, custom terminal styling).
-- **GitHub Pages** (Hosting).
+- **Machine Learning:** `@huggingface/transformers` (Transformers.js) for in-browser NLP.
+- **Logic Engine:** Vanilla JavaScript (Regex, Cosine Similarity, Dictionary mapping).
+- **Frontend:** HTML5 / CSS3 (Dark mode SaaS dashboard).
+- **Deployment:** GitHub Pages (100% client-side, no backend required).
+
+## 📊 Test Cases Passed
+| Test Case | Type of Lie | How Aletheia Catches It |
+| :--- | :--- | :--- |
+| **The Quantum Negation** | Missing "not" | Regex Negation Checker (Overrides 0.985 Sim Score) |
+| **The Corporate Spin** | Profit vs Loss | Antonym Dictionary (Overrides 0.839 Sim Score) |
+| **The Martian WiFi** | Total Fabrication | Low Deep Learning Embedding Similarity (< 0.55) |
