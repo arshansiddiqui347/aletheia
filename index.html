@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aletheia | Semantic Truth Verification</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+        body {
+            margin: 0; padding: 0; background-color: #050505; color: #00ff00;
+            font-family: 'Share Tech Mono', monospace; height: 100vh;
+            display: flex; flex-direction: column; overflow: hidden;
+        }
+
+        /* CRT Scanline Effect */
+        body::after {
+            content: " "; display: block; position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 2; background-size: 100% 2px, 3px 100%; pointer-events: none;
+        }
+
+        #terminal {
+            flex: 1; padding: 20px; overflow-y: auto; font-size: 16px;
+            line-height: 1.5; white-space: pre-wrap;
+            text-shadow: 0 0 5px rgba(0, 255, 0, 0.5); z-index: 1;
+        }
+
+        .input-line { display: flex; padding: 0 20px 20px 20px; z-index: 1; }
+        .prompt { color: #00ff00; margin-right: 10px; text-shadow: 0 0 5px rgba(0, 255, 0, 0.5); }
+
+        input[type="text"] {
+            background: transparent; border: none; color: #00ff00;
+            font-family: 'Share Tech Mono', monospace; font-size: 16px;
+            flex: 1; outline: none; text-shadow: 0 0 5px rgba(0, 255, 0, 0.5);
+        }
+
+        .error { color: #ff3333; text-shadow: 0 0 5px rgba(255, 51, 51, 0.5); }
+        .warning { color: #ffcc00; text-shadow: 0 0 5px rgba(255, 204, 0, 0.5); }
+        .success { color: #00ff88; font-weight: bold; }
+        .dim { color: #008800; }
+        .highlight { background: #003300; color: #00ff00; padding: 0 4px; }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: #003300; }
+        ::-webkit-scrollbar-thumb:hover { background: #00ff00; }
+    </style>
+</head>
+<body>
+
+    <div id="terminal" onclick="document.getElementById('cmd').focus()">
+        <div>ALETHEIA OS v1.0.0 | SEMANTIC TRUTH VERIFICATION</div>
+        <div>Initializing NLP vector engine... [OK]</div>
+        <div>Type <span class="warning">help</span> for available commands.</div>
+        <br>
+    </div>
+
+    <div class="input-line">
+        <span class="prompt">root@aletheia:~$</span>
+        <input type="text" id="cmd" autocomplete="off" autofocus>
+    </div>
+
+    <script>
+        let sourceDocument = "";
+        const term = document.getElementById('terminal');
+        const input = document.getElementById('cmd');
+
+        input.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const command = input.value.trim();
+                input.value = '';
+                printLine(`root@aletheia:~$ ${command}`);
+                if (command !== '') processCommand(command);
+            }
+        });
+
+        function printLine(text, className = '') {
+            const div = document.createElement('div');
+            if (className) div.className = className;
+            div.innerHTML = text;
+            term.appendChild(div);
+            term.scrollTop = term.scrollHeight;
+        }
+
+        // --- NLP MATH ENGINE (TF-IDF & Cosine Similarity) ---
+        function tokenize(text) {
+            return text.toLowerCase().match(/\b\w+\b/g) || [];
+        }
+
+        function calculateTfIdf(documents) {
+            const tf = [];
+            const idf = {};
+            const docCount = documents.length;
+
+            documents.forEach(doc => {
+                const words = tokenize(doc);
+                const counts = {};
+                words.forEach(w => counts[w] = (counts[w] || 0) + 1);
+                tf.push(counts);
+            });
+
+            const allWords = new Set(documents.flatMap(doc => tokenize(doc)));
+            allWords.forEach(word => {
+                let count = 0;
+                documents.forEach(doc => { if (tokenize(doc).includes(word)) count++; });
+                idf[word] = Math.log(docCount / (1 + count)); 
+            });
+
+            return tf.map(docTf => {
+                const vector = {};
+                for (const word in docTf) vector[word] = docTf[word] * idf[word];
+                return vector;
+            });
+        }
+
+        function cosineSimilarity(vecA, vecB) {
+            let dotProduct = 0, magA = 0, magB = 0;
+            const allKeys = new Set([...Object.keys(vecA), ...Object.keys(vecB)]);
+            allKeys.forEach(key => {
+                const valA = vecA[key] || 0;
+                const valB = vecB[key] || 0;
+                dotProduct += valA * valB;
+                magA += valA * valA;
+                magB += valB * valB;
+            });
+            if (magA === 0 || magB === 0) return 0;
+            return dotProduct / (Math.sqrt(magA) * Math.sqrt(magB));
+        }
+
+        // --- COMMAND PARSER ---
+        function processCommand(cmdStr) {
+            const match = cmdStr.match(/^(\w+)\s*(?:"([^"]*)"|(.*))?$/);
+            if (!match) return;
+
+            const command = match[1].toLowerCase();
+            const arg = match[2] || match[3] || '';
+
+            switch (command) {
+                case 'help':
+                    printLine('Available commands:');
+                    printLine('  <span class="warning">load</span> "text"     - Load ground truth source document');
+                    printLine('  <span class="warning">audit</span> "text"    - Audit AI text against loaded source');
+                    printLine('  <span class="warning">status</span>         - Check currently loaded source');
+                    printLine('  <span class="warning">clear</span>          - Clear terminal');
+                    break;
+                case 'clear':
+                    term.innerHTML = '';
+                    break;
+                case 'status':
+                    if (sourceDocument) printLine(`Source loaded: ${sourceDocument.length} characters.`, 'success');
+                    else printLine('No source document loaded.', 'error');
+                    break;
+                case 'load':
+                    if (!arg) return printLine('Error: Provide text in quotes.', 'error');
+                    sourceDocument = arg;
+                    printLine(`Source document loaded (${arg.length} chars).`, 'success');
+                    break;
+                case 'audit':
+                    if (!sourceDocument) return printLine('Error: Load a source document first.', 'error');
+                    if (!arg) return printLine('Error: Provide AI text in quotes.', 'error');
+                    runAudit(arg);
+                    break;
+                default:
+                    printLine(`Command not found: ${command}. Type "help".`, 'error');
+            }
+        }
+
+        // --- AUDIT EXECUTION ---
+        function runAudit(aiText) {
+            printLine('> Booting semantic audit engine...', 'dim');
+            
+            const sourceSentences = (sourceDocument.match(/[^.!?]+[.!?]+/g) || [sourceDocument]).map(s => s.trim());
+            const aiSentences = (aiText.match(/[^.!?]+[.!?]+/g) || [aiText]).map(s => s.trim());
+
+            const corpus = [...sourceSentences, ...aiSentences];
+            const vectors = calculateTfIdf(corpus);
+            const sourceVecs = vectors.slice(0, sourceSentences.length);
+            const aiVecs = vectors.slice(sourceSentences.length);
+
+            let hallucinations = 0;
+            const threshold = 0.35;
+
+            setTimeout(() => {
+                aiSentences.forEach((aiSentence, i) => {
+                    const aiVec = aiVecs[i];
+                    let maxScore = 0, bestMatch = "";
+
+                    sourceSentences.forEach((sourceSentence, j) => {
+                        const score = cosineSimilarity(aiVec, sourceVecs[j]);
+                        if (score > maxScore) { maxScore = score; bestMatch = sourceSentence; }
+                    });
+
+                    const isHallucination = maxScore < threshold;
+                    if (isHallucination) hallucinations++;
+
+                    printLine(`Analyzing: "${aiSentence}"`, 'dim');
+                    
+                    if (isHallucination) {
+                        printLine(`  [❌ FAIL] Similarity: ${maxScore.toFixed(3)} - HALLUCINATION DETECTED`, 'error');
+                    } else {
+                        printLine(`  [✅ PASS] Similarity: ${maxScore.toFixed(3)} - Matched Source`, 'success');
+                        printLine(`  -> Source: "${bestMatch}"`, 'dim');
+                    }
+                    printLine('');
+                });
+
+                const accuracy = ((aiSentences.length - hallucinations) / aiSentences.length) * 100;
+                printLine('====================================');
+                printLine('ALETHEIA AUDIT COMPLETE', 'success');
+                printLine(`Hallucinations: ${hallucinations}`);
+                printLine(`Truth Score: ${accuracy.toFixed(1)}%`);
+                printLine('====================================');
+                printLine('');
+            }, 500);
+        }
+
+        // --- INITIALIZATION ---
+        setTimeout(() => {
+            sourceDocument = "The Eiffel Tower is located in Paris, France. It was constructed in 1889 for the World's Fair. The tower is made of wrought iron and stands 330 meters tall.";
+            printLine('> Auto-loaded sample source document.', 'dim');
+            printLine('> Try typing: <span class="warning">audit "The Eiffel Tower is pink and made of iron."</span>', 'dim');
+            printLine('');
+        }, 1000);
+    </script>
+</body>
+</html>
